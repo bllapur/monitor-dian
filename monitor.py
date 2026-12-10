@@ -23,7 +23,7 @@ with sync_playwright() as p:
         page.goto(URL, timeout=120000)
         def find(step):
             rx = re.compile(rf"^\s*{step}\.?\s*$", re.I)
-            return page.get_by_text(rx).filter(visible=True).first
+            return page.get_by_text(rx).locator("visible=true").first
 
         for i, step in enumerate(STEPS):
             paso = f"paso {i + 1} ({step})"
