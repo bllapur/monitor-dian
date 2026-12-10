@@ -18,12 +18,28 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_page(locale="es-CO", timezone_id="America/Bogota",
                             viewport={"width": 390, "height": 844})
+    paso = "carga inicial"
     try:
         page.goto(URL, timeout=60000)
-        for step in STEPS:
-            target = page.get_by_text(re.compile(rf"^\s*{step}\.?\s*$", re.I)).first
-            target.click(timeout=30000)
-            page.wait_for_timeout(2000)
+        def find(step):
+            rx = re.compile(rf"^\s*{step}\.?\s*$", re.I)
+            return page.get_by_text(rx).filter(visible=True).first
+
+        for i, step in enumerate(STEPS):
+            paso = f"paso {i + 1} ({step})"
+            find(step).wait_for(timeout=45000)
+            page.wait_for_timeout(5000)  # la página tarda en activar los botones
+            for intento in range(3):
+                print(paso, "intento", intento + 1, flush=True)
+                find(step).click(timeout=15000)
+                if i == len(STEPS) - 1:
+                    break
+                try:
+                    find(STEPS[i + 1]).wait_for(timeout=10000)
+                    break  # el clic funcionó
+                except Timeout:
+                    if intento == 2:
+                        raise
         try:
             page.get_by_text(NO_SLOTS).wait_for(timeout=15000)
             print("Sin citas")
@@ -37,7 +53,7 @@ with sync_playwright() as p:
     except Exception:
         page.screenshot(path="estado.png")
         if os.environ.get("TEST") == "true":
-            send("El monitor falló en esta pantalla", "estado.png")
+            send(f"Falló en {paso}", "estado.png")
         raise
     finally:
         browser.close()
