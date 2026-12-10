@@ -3,7 +3,7 @@ import requests
 from playwright.sync_api import sync_playwright, TimeoutError as Timeout
 
 URL = "https://agendamiento.dian.gov.co"
-STEPS = [r"agendar\s+cita", r"persona\s+natural",
+STEPS = [r"agendar\s*cita", r"persona\s*natural",
          r"v[ií]deo[\s-]*atenci[oó]n", r"devoluciones"]
 NO_SLOTS = re.compile(r"No se encontraron especialidades", re.I)
 API = f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}"
@@ -44,14 +44,14 @@ with sync_playwright() as p:
             page.get_by_text(NO_SLOTS).wait_for(timeout=60000)
             print("Sin citas")
         except Timeout:
-            page.screenshot(path="estado.png")
+            page.screenshot(path="estado.png", full_page=True)
             send(f"Posible cita DIAN (Devoluciones): {URL}", "estado.png")
         # Prueba manual: manda la captura siempre
         if os.environ.get("TEST") == "true":
-            page.screenshot(path="estado.png")
+            page.screenshot(path="estado.png", full_page=True)
             send("Prueba del monitor", "estado.png")
     except Exception:
-        page.screenshot(path="estado.png")
+        page.screenshot(path="estado.png", full_page=True)
         if os.environ.get("TEST") == "true":
             send(f"Falló en {paso}", "estado.png")
         raise
