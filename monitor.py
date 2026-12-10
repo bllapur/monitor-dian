@@ -27,7 +27,13 @@ with sync_playwright() as p:
 
         for i, step in enumerate(STEPS):
             paso = f"paso {i + 1} ({step})"
-            find(step).wait_for(timeout=120000)
+            try:
+                find(step).wait_for(timeout=60000)
+            except Timeout:
+                if i > 0:
+                    raise
+                page.reload(timeout=60000)
+                find(step).wait_for(timeout=90000)
             page.wait_for_timeout(5000)  # la página tarda en activar los botones
             for intento in range(2):
                 print(paso, "intento", intento + 1, flush=True)
