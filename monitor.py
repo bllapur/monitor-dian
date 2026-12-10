@@ -20,28 +20,28 @@ with sync_playwright() as p:
                             viewport={"width": 390, "height": 844})
     paso = "carga inicial"
     try:
-        page.goto(URL, timeout=60000)
+        page.goto(URL, timeout=120000)
         def find(step):
             rx = re.compile(rf"^\s*{step}\.?\s*$", re.I)
             return page.get_by_text(rx).filter(visible=True).first
 
         for i, step in enumerate(STEPS):
             paso = f"paso {i + 1} ({step})"
-            find(step).wait_for(timeout=45000)
+            find(step).wait_for(timeout=120000)
             page.wait_for_timeout(5000)  # la página tarda en activar los botones
-            for intento in range(3):
+            for intento in range(2):
                 print(paso, "intento", intento + 1, flush=True)
                 find(step).click(timeout=15000)
                 if i == len(STEPS) - 1:
                     break
                 try:
-                    find(STEPS[i + 1]).wait_for(timeout=10000)
+                    find(STEPS[i + 1]).wait_for(timeout=90000)
                     break  # el clic funcionó
                 except Timeout:
-                    if intento == 2:
+                    if intento == 1 or not find(step).is_visible():
                         raise
         try:
-            page.get_by_text(NO_SLOTS).wait_for(timeout=15000)
+            page.get_by_text(NO_SLOTS).wait_for(timeout=60000)
             print("Sin citas")
         except Timeout:
             page.screenshot(path="estado.png")
